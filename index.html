@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>마법사의 연금술 공방 - 화학 반응 시뮬레이션</title>
+  <style>
+    :root {
+      --bg-dark: #141118;
+      --panel-bg: rgba(26, 21, 33, 0.92);
+      --panel-border: #4a3b5c;
+      --accent-gold: #f4c95d;
+      --accent-purple: #9d65ff;
+      --accent-emerald: #3dd68c;
+      --accent-blue: #4ea8de;
+      --text-main: #f3eff7;
+      --text-muted: #b5a9c4;
+      --danger: #ff6b6b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* 상단 네비게이션 바 */
+    header {
+      background: linear-gradient(90deg, #1d1626 0%, #2a1f38 50%, #1d1626 100%);
+      border-bottom: 2px solid var(--panel-border);
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      z-index: 20;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      color: var(--accent-gold);
+      letter-spacing: -0.02em;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      background: #2b2236;
+      color: var(--text-main);
+      border: 1px solid var(--panel-border);
+      padding: 8px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-btn:hover {
+      background: #3b2e4a;
+      transform: translateY(-1px);
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(135deg, #6b3fa0, #482873);
+      border-color: var(--accent-gold);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(244, 201, 93, 0.35);
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.95rem;
+    }
+
+    .badge {
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--panel-border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .gold-text {
+      color: var(--accent-gold);
+    }
+
+    /* 메인 레이아웃 */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 장면(배경) 컨테이너 */
+    .scene-wrapper {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid var(--panel-border);
+      min-height: 620px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+      background: #1a1522;
+    }
+
+    .scene-bg-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .scene-content {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(180deg, rgba(16, 12, 22, 0.35) 0%, rgba(16, 12, 22, 0.65) 100%);
+    }
+
+    .scene-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .scene-title-box {
+      background: rgba(20, 15, 28, 0.85);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--panel-border);
+      padding: 12px 18px;
+      border-radius: 12px;
+    }
+
+    .scene-title-box h2 {
+      font-size: 1.2rem;
+      color: var(--accent-gold);
+      margin-bottom: 4px;
+    }
+
+    .scene-title-box p {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    /* 전시관 입장 버튼 (마법사 집 내부 전용 강조 버튼) */
+    .gallery-enter-btn {
+      background: linear-gradient(135deg, #d99b26, #a66a14);
+      color: #fff;
+      border: 2px solid #ffe082;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 15px rgba(217, 155, 38, 0.45);
+      transition: all 0.2s ease;
+    }
+
+    .gallery-enter-btn:hover {
+      transform: scale(1.03);
+      filter: brightness(1.1);
+    }
+
+    /* 1. 마법사의 집 (가마솥 영역) */
+    .cauldron-workspace {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: auto 0;
+      gap: 16px;
+    }
+
+    .slots-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .ingredient-slot {
+      width: 112px;
+      height: 112px;
+      background: rgba(24, 19, 32, 0.88);
+      border: 2px dashed #7a6396;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .ingredient-slot.filled {
+      border-style: solid;
+      border-color: var(--accent-gold);
+      background: rgba(45, 34, 61, 0.94);
+    }
+
+    .ingredient-slot:hover {
+      border-color: #fff;
+    }
+
+    .slot-icon {
+      font-size: 2rem;
+      margin-bottom: 4px;
+    }
+
+    .slot-name {
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .slot-formula {
+      font-size: 0.7rem;
+      color: var(--accent-blue);
+      margin-top: 2px;
+    }
+
+    .cauldron-visual {
+      position: relative;
+      width: 210px;
+      height: 165px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .liquid-glow {
+      width: 126px;
+      height: 28px;
+      border-radius: 50%;
+      background: #4ea8de;
+      box-shadow: 0 0 25px #4ea8de;
+      transition: all 0.5s ease;
+      margin-bottom: -14px;
+      z-index: 2;
+      animation: bubble 2.4s infinite ease-in-out;
+    }
+
+    @keyframes bubble {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    .cauldron-body {
+      width: 160px;
+      height: 110px;
+      background: radial-gradient(circle at 35% 30%, #433d4d, #1c1824 75%);
+      border-radius: 16px 16px 75px 75px;
+      border: 3px solid #6c5f80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.7);
+      z-index: 1;
+    }
+
+    .fire-base {
+      margin-top: 4px;
+      font-size: 1.4rem;
+      opacity: 0.25;
+      transition: opacity 0.3s, transform 0.3s;
+    }
+
+    .fire-base.active {
+      opacity: 1;
+      transform: scale(1.15);
+    }
+
+    .controls-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      background: rgba(20, 15, 28, 0.85);
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--panel-border);
+    }
+
+    .btn {
+      padding: 9px 16px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-heat {
+      background: #2f263b;
+      color: var(--text-main);
+      border: 1px solid #6b5882;
+    }
+
+    .btn-heat.on {
+      background: linear-gradient(135deg, #e85d04, #dc2f02);
+      color: #fff;
+      border-color: #ffba08;
+      box-shadow: 0 0 14px rgba(232, 93, 4, 0.5);
+    }
+
+    .btn-mix {
+      background: linear-gradient(135deg, #3dd68c, #1b9aaa);
+      color: #0e171c;
+    }
+
+    .btn-mix:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-clear {
+      background: #3a2d47;
+      color: var(--text-muted);
+    }
+
+    /* 반응 결과 카드 */
+    .reaction-result-box {
+      background: rgba(18, 14, 26, 0.94);
+      border: 1px solid var(--panel-border);
+      border-left: 5px solid var(--accent-purple);
+      border-radius: 12px;
+      padding: 14px 18px;
+      width: 100%;
+      max-width: 720px;
+    }
+
+    .reaction-result-box.success {
+      border-left-color: var(--accent-emerald);
+    }
+
+    .reaction-result-box.fail {
+      border-left-color: var(--danger);
+    }
+
+    .reaction-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .reaction-title {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--accent-gold);
+    }
+
+    .reaction-type-tag {
+      font-size: 0.76rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(157, 101, 255, 0.25);
+      border: 1px solid var(--accent-purple);
+      color: #e2d4ff;
+    }
+
+    .chem-equation {
+      font-family: 'Cambria Math', 'Times New Roman', serif;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 6px 12px;
+      border-radius: 8px;
+      color: #8ce99a;
+      font-size: 0.95rem;
+      margin: 6px 0;
+      display: inline-block;
+    }
+
+    .reaction-desc {
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: #e3dce8;
+    }
+
+    /* 2. 정원 채집 그리드 */
+    .garden-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: auto;
+    }
+
+    .gather-card {
+      background: rgba(19, 28, 22, 0.88);
+      backdrop-filter: blur(6px);
+      border: 1px solid #3c6349;
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: transform 0.2s;
+    }
+
+    .gather-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent-emerald);
+    }
+
+    .gather-card h3 {
+      font-size: 1.02rem;
+      color: #9ef0b8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .gather-card p {
+      font-size: 0.82rem;
+      color: #cde3d4;
+      line-height: 1.4;
+    }
+
+    .gather-btn {
+      background: linear-gradient(135deg, #2d8a56, #1f663e);
+      color: #fff;
+      border: 1px solid #63d492;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .gather-btn:hover {
+      filter: brightness(1.12);
+    }
+
+    /* 3. 마법사 마을 상점 & 판매소 */
+    .village-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 768px) {
+      .village-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .shop-panel {
+      background: rgba(24, 19, 32, 0.9);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 16px;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+
+    .shop-panel h3 {
+      color: var(--accent-gold);
+      margin-bottom: 12px;
+      font-size: 1.05rem;
+      border-bottom: 1px solid var(--panel-border);
+      padding-bottom: 8px;
+    }
+
+    .shop-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      gap: 10px;
+    }
+
+    .shop-item-info strong {
+      display: block;
+      font-size: 0.92rem;
+    }
+
+    .shop-item-info span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* 4. 물약 전시관 (신규 기능) */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+      max-height: 470px;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin-top: 12px;
+    }
+
+    .display-case {
+      background: linear-gradient(180deg, rgba(42, 32, 56, 0.92), rgba(22, 17, 30, 0.96));
+      border: 1px solid #6b538a;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      box-shadow: inset 0 0 20px rgba(244, 201, 93, 0.08);
+    }
+
+    .display-case.locked {
+      opacity: 0.55;
+      border-style: dashed;
+    }
+
+    .potion-pedestal {
+      height: 68px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, rgba(244, 201, 93, 0.18) 0%, transparent 70%);
+      border-bottom: 2px solid #5c4938;
+      border-radius: 8px;
+    }
+
+    .potion-bottle {
+      font-size: 2.2rem;
+      filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.35));
+    }
+
+    .recipe-badge {
+      font-size: 0.75rem;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 6px 8px;
+      border-radius: 6px;
+      color: #d4c8e3;
+      line-height: 1.4;
+    }
+
+    /* 우측 인벤토리 & 레시피 노트 사이드바 */
+    .sidebar {
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: calc(100vh - 96px);
+      overflow-y: auto;
+    }
+
+    .sidebar h3 {
+      font-size: 1rem;
+      color: var(--accent-gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .inv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .inv-item {
+      background: rgba(38, 30, 51, 0.9);
+      border: 1px solid #524166;
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.15s;
+      text-align: left;
+    }
+
+    .inv-item:hover {
+      border-color: var(--accent-gold);
+      background: #36294a;
+    }
+
+    .inv-item-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    .inv-item-name {
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .inv-item-sub {
+      font-size: 0.68rem;
+      color: var(--accent-blue);
+    }
+
+    .inv-count {
+      background: #181220;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent-gold);
+    }
+
+    .saved-recipe-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .saved-recipe-card {
+      background: rgba(20, 16, 28, 0.85);
+      border: 1px solid #453759;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.8rem;
+    }
+
+    .saved-recipe-card strong {
+      color: var(--accent-emerald);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #281f36;
+      color: #fff;
+      border: 1px solid var(--accent-gold);
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      z-index: 100;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span style="font-size:1.6rem;">⚗️</span>
+      <div>
+        <h1>마법사의 연금술 공방</h1>
+      </div>
+    </div>
+
+    <nav class="nav-tabs">
+      <button class="nav-btn active" onclick="switchScene('house')" id="tab-house">🏠 마법사의 집</button>
+      <button class="nav-btn" onclick="switchScene('garden')" id="tab-garden">🌿 마법사의 정원</button>
+      <button class="nav-btn" onclick="switchScene('village')" id="tab-village">🏘️ 마법사 마을</button>
+      <button class="nav-btn" onclick="switchScene('gallery')" id="tab-gallery">🏛️ 물약 전시관</button>
+    </nav>
+
+    <div class="status-bar">
+      <div class="badge">💰 <span id="gold-display" class="gold-text">120</span> G</div>
+      <div class="badge">📖 발견한 레시피 <span id="recipe-count" style="color:var(--accent-emerald);">0</span> / 14</div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 좌측 메인 장면 영역 -->
+    <section class="scene-wrapper" id="scene-container">
+      <!-- 배경 SVG가 JS로 렌더링됨 -->
+      <div id="scene-bg-layer"></div>
+
+      <!-- 장면 1: 마법사의 집 (공방) -->
+      <div class="scene-content" id="scene-house">
+        <div class="scene-header">
+          <div class="scene-title-box">
+            <h2>🏠 마법사의 집 — 연금술 공방</h2>
+            <p>우측 인벤토리에서 재료를 최대 3개 선택해 가마솥에 넣고 화학 반응을 일으키세요.</p>
+          </div>
+          <button class="gallery-enter-btn" onclick="switchScene('gallery')">
+            🏛️ 물약 전시관 들어가기 (<span id="gallery-btn-count">0</span>/14)
+          </button>
+        </div>
+
+        <div class="cauldron-workspace">
+          <div class="slots-row">
+            <div class="ingredient-slot" id="slot-0" onclick="removeSlot(0)">
+              <span class="slot-icon">➕</span>
+              <span class="slot-name">재료 1</span>
+            </div>
+            <span style="font-size:1.4rem; color:var(--accent-gold);">+</span>
+            <div class="ingredient-slot" id="slot-1" onclick="removeSlot(1)">
+              <span class="slot-icon">➕</span>
+              <span class="slot-name">재료 2</span>
+            </div>
+            <span style="font-size:1.4rem; color:var(--accent-gold);">+</span>
+            <div class="ingredient-slot" id="slot-2" onclick="removeSlot(2)">
+              <span class="slot-icon">➕</span>
+              <span class="slot-name">재료 3</span>
+            </div>
+          </div>
+
+          <div class="cauldron-visual">
+            <div class="liquid-glow" id="cauldron-liquid"></div>
+            <div class="cauldron-body">연금술 가마솥</div>
+            <div class="fire-base" id="cauldron-fire">🔥🔥🔥</div>
+          </div>
+
+          <div class="controls-bar">
+            <button class="btn btn-heat" id="heat-toggle-btn" onclick="toggleHeat()">❄️ 상온 상태 (클릭해 가열)</button>
+            <button class="btn btn-mix" onclick="mixIngredients()">⚗️ 교반 및 화학 반응 실행</button>
+            <button class="btn btn-clear" onclick="clearSlots()">비우기</button>
+          </div>
+
+          <div class="reaction-result-box" id="reaction-box">
+            <div class="reaction-header">
+              <span class="reaction-title" id="res-title">실험 대기 중</span>
+              <span class="reaction-type-tag" id="res-type">화학 원리 안내</span>
+            </div>
+            <div class="chem-equation" id="res-eq">반응물 A + 반응물 B → 생성물</div>
+            <p class="reaction-desc" id="res-desc">
+              가마솥에 물질을 넣고 반응시키면 산화환원, 염의 가수분해, 중화, 앙금 생성 등 실제 화학 원리에 따라 물약이 합성됩니다. 완성된 물약의 레시피는 자동으로 저장되며 전시관에 진열됩니다!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 장면 2: 마법사의 정원 -->
+      <div class="scene-content" id="scene-garden" style="display:none;">
+        <div class="scene-header">
+          <div class="scene-title-box">
+            <h2>🌿 마법사의 정원 — 야외 채집터</h2>
+            <p>햇살이 비치는 정원과 광맥, 우물에서 실험에 필요한 천연 자원을 채집합니다.</p>
+          </div>
+          <div class="scene-title-box" style="font-size:0.82rem;">
+            보유 도구: <span id="owned-tools-text" style="color:var(--accent-emerald);">맨손 (기본 채집)</span>
+          </div>
+        </div>
+
+        <div class="garden-grid">
+          <div class="gather-card">
+            <div>
+              <h3>💧 정원 돌우물</h3>
+              <p>맑고 순수한 증류수(H₂O)를 길어 올립니다. 수용액 반응과 가수분해의 기본 용매입니다.</p>
+            </div>
+            <button class="gather-btn" onclick="gather('water', 2)">증류수 긷기 (+2)</button>
+          </div>
+
+          <div class="gather-card">
+            <div>
+              <h3>🪨 붉은 광석 바위</h3>
+              <p>철(Fe)과 석회석(CaCO₃)이 묻어 있는 노두입니다. 곡괭이가 있으면 채집량이 증가합니다.</p>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="gather-btn" style="flex:1;" onclick="gather('iron', 1, 'pickaxe')">철 캐기</button>
+              <button class="gather-btn" style="flex:1;" onclick="gather('caco3', 1, 'pickaxe')">석회석 캐기</button>
+            </div>
+          </div>
+
+          <div class="gather-card">
+            <div>
+              <h3>🌺 보랏빛 수국 & 열매 화단</h3>
+              <p>천연 지시약인 안토시아닌 꽃잎과 유기산이 풍부한 신맛 열매(CH₃COOH)를 수확합니다.</p>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="gather-btn" style="flex:1;" onclick="gather('flower', 1, 'sickle')">꽃잎 채집</button>
+              <button class="gather-btn" style="flex:1;" onclick="gather('acetic', 1, 'sickle')">신맛 열매</button>
+            </div>
+          </div>
+
+          <div class="gather-card">
+            <div>
+              <h3>🌳 고목 화덕과 유황 틈새</h3>
+              <p>타고 남은 나무 재(K₂CO₃, 염기성)와 화산 암석 틈의 황(S) 가루를 얻습니다.</p>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="gather-btn" style="flex:1;" onclick="gather('ash', 1, 'axe')">나무 재 긁기</button>
+              <button class="gather-btn" style="flex:1;" onclick="gather('sulfur', 1, 'pickaxe')">황 채취</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 장면 3: 마법사 마을 -->
+      <div class="scene-content" id="scene-village" style="display:none;">
+        <div class="scene-header">
+          <div class="scene-title-box">
+            <h2>🏘️ 마법사 마을 — 상점 & 연금술 길드</h2>
+            <p>채집 도구나 순수 화학 시약을 구매하고, 완성한 물약을 골드로 판매하세요.</p>
+          </div>
+        </div>
+
+        <div class="village-grid">
+          <div class="shop-panel">
+            <h3>🛠️ 도구 & 순수 시약 상점</h3>
+            <div id="shop-buy-list"></div>
+          </div>
+
+          <div class="shop-panel">
+            <h3>💰 완성된 물약 판매소</h3>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">
+              물약을 판매해도 <strong>전시관 진열과 레시피 기록은 영구 보존</strong>됩니다!
+            </p>
+            <div id="shop-sell-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 장면 4: 물약 전시관 -->
+      <div class="scene-content" id="scene-gallery" style="display:none;">
+        <div class="scene-header">
+          <div class="scene-title-box">
+            <h2>🏛️ 마법사의 물약 전시관</h2>
+            <p>완성한 모든 물약이 진열되며, 각 물약의 화학 반응식과 원리 레시피가 영구 보관됩니다.</p>
+          </div>
+          <button class="nav-btn" onclick="switchScene('house')">🏠 공방으로 돌아가기</button>
+        </div>
+
+        <div class="gallery-grid" id="gallery-grid"></div>
+      </div>
+    </section>
+
+    <!-- 우측 사이드바: 인벤토리 & 저장된 레시피 노트 -->
+    <aside class="sidebar">
+      <div>
+        <h3>🎒 가방 (클릭해 가마솥 투입)</h3>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin:4px 0 8px;">집 안(공방)에서 재료를 클릭하면 가마솥에 들어갑니다.</p>
+        <div class="inv-grid" id="inventory-grid"></div>
+      </div>
+
+      <hr style="border-color:var(--panel-border);" />
+
+      <div>
+        <h3>📜 저장된 물약 레시피 노트</h3>
+        <p style="font-size:0.75rem; color:var(--text-muted); margin:4px 0 8px;">합성에 성공한 레시피가 자동 기록됩니다.</p>
+        <div class="saved-recipe-list" id="saved-recipes-sidebar"></div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // 1. 기본 원소 및 시약 데이터베이스
+    const ITEMS = {
+      water:   { name: '증류수', formula: 'H₂O', icon: '💧', type: 'resource' },
+      iron:    { name: '순수 철 조각', formula: 'Fe', icon: '🔩', type: 'resource' },
+      caco3:   { name: '석회석', formula: 'CaCO₃', icon: '🪨', type: 'resource' },
+      flower:  { name: '안토시아닌 꽃잎', formula: 'Anthocyanin', icon: '🌺', type: 'resource' },
+      acetic:  { name: '신맛 열매(아세트산)', formula: 'CH₃COOH', icon: '🍒', type: 'resource' },
+      ash:     { name: '나무 재(탄산칼륨)', formula: 'K₂CO₃', icon: '⚱️', type: 'resource' },
+      sulfur:  { name: '황 가루', formula: 'S', icon: '🟡', type: 'resource' },
+
+      // 상점 구매 시약
+      hcl:     { name: '묽은 염산', formula: 'HCl', icon: '🧪', type: 'reagent', price: 15 },
+      naoh:    { name: '수산화나트륨', formula: 'NaOH', icon: '🧫', type: 'reagent', price: 15 },
+      cuso4:   { name: '황산구리(II)', formula: 'CuSO₄', icon: '💎', type: 'reagent', price: 25 },
+      agno3:   { name: '질산은 수용액', formula: 'AgNO₃', icon: '✨', type: 'reagent', price: 35 },
+      nacl:    { name: '염화나트륨', formula: 'NaCl', icon: '🧂', type: 'reagent', price: 10 },
+      nh4cl:   { name: '염화암모늄', formula: 'NH₄Cl', icon: '❄️', type: 'reagent', price: 20 },
+      copper:  { name: '구리 선', formula: 'Cu', icon: '🥉', type: 'reagent', price: 20 },
+      h2o2:    { name: '과산화수소수', formula: 'H₂O₂', icon: '🫧', type: 'reagent', price: 20 }
+    };
+
+    // 2. 채집 도구 데이터
+    const TOOLS = {
+      pickaxe: { name: '강철 곡괭이', desc: '광석(철, 석회석, 황) 채집량 +2', price: 50 },
+      sickle:  { name: '은빛 약초 낫', desc: '식물(꽃잎, 신맛 열매) 채집량 +2', price: 45 },
+      axe:     { name: '룬 문자 손도끼', desc: '고목(나무 재) 채집량 +2', price: 45 }
+    };
+
+    // 3. 화학 원리 기반 물약 레시피 (14종)
+    const RECIPES = [
+      {
+        id: 'copper_precipitate',
+        name: '붉은 구리 석출의 영약',
+        icon: '🏺',
+        color: '#d96b43',
+        ingredients: ['iron', 'cuso4'],
+        heat: false,
+        category: '산화환원 반응 (금속의 반응성)',
+        equation: 'Fe(s) + CuSO₄(aq) → FeSO₄(aq) + Cu(s)↓',
+        principle: '철(Fe)은 구리(Cu)보다 이온화 경향이 크므로 전자를 잃고 Fe²⁺로 산화되며, 푸른빛의 Cu²⁺ 이온은 전자를 얻어 붉은 금속 구리로 환원되어 석출됩니다.',
+        sellPrice: 65
+      },
+      {
+        id: 'silver_tree',
+        name: '은빛 결정수의 비약',
+        icon: '🎄',
+        color: '#e0fbfc',
+        ingredients: ['copper', 'agno3'],
+        heat: false,
+        category: '산화환원 치환 반응',
+        equation: 'Cu(s) + 2AgNO₃(aq) → Cu(NO₃)₂(aq) + 2Ag(s)↓',
+        principle: '구리(Cu)가 은(Ag)보다 반응성이 커서 은 이온(Ag⁺)을 환원시킵니다. 용액은 Cu²⁺ 때문에 푸르게 변하고 아름다운 은 결정이 피어납니다.',
+        sellPrice: 85
+      },
+      {
+        id: 'sodium_acetate_hydrolysis',
+        name: '염기성 온열 손난로 물약',
+        icon: '🔥',
+        color: '#ff9f1c',
+        ingredients: ['acetic', 'naoh', 'water'],
+        heat: false,
+        category: '중화 및 염의 가수분해',
+        equation: 'CH₃COOH + NaOH → CH₃COONa / CH₃COO⁻ + H₂O ⇌ CH₃COOH + OH⁻',
+        principle: '약산(아세트산)과 강염기(수산화나트륨)의 중화로 생성된 아세트산나트륨(CH₃COONa)의 음이온이 물과 가수분해하여 OH⁻를 내놓으므로 수용액이 약염기성을 띱니다.',
+        sellPrice: 60
+      },
+      {
+        id: 'ammonium_hydrolysis',
+        name: '서리바람 냉각 비약',
+        icon: '🧊',
+        color: '#4ea8de',
+        ingredients: ['nh4cl', 'water'],
+        heat: false,
+        category: '염의 가수분해 (흡열)',
+        equation: 'NH₄⁺(aq) + H₂O(l) ⇌ NH₃(aq) + H₃O⁺(aq)',
+        principle: '강산(HCl)과 약염기(NH₃)에서 유래한 염화암모늄(NH₄Cl)의 양이온 NH₄⁺가 물 분자에 H⁺를 내어주는 가수분해를 일으켜 수용액이 약산성이 되며 주변 열을 흡수합니다.',
+        sellPrice: 50
+      },
+      {
+        id: 'agcl_precipitate',
+        name: '순백의 안개 침전물',
+        icon: '🥛',
+        color: '#f8f9fa',
+        ingredients: ['nacl', 'agno3'],
+        heat: false,
+        category: '앙금 생성 반응 (이온 결합)',
+        equation: 'Ag⁺(aq) + Cl⁻(aq) → AgCl(s)↓ (흰색 앙금)',
+        principle: '물속에서 이온화해 있던 은 이온(Ag⁺)과 염화 이온(Cl⁻)이 만나 물에 녹지 않는 흰색 염화은(AgCl) 앙금을 즉시 형성합니다.',
+        sellPrice: 70
+      },
+      {
+        id: 'co2_fizz',
+        name: '탄산 기포의 활력수',
+        icon: '🫧',
+        color: '#90e0ef',
+        ingredients: ['caco3', 'hcl'],
+        heat: false,
+        category: '산과 탄산염의 반응',
+        equation: 'CaCO₃(s) + 2HCl(aq) → CaCl₂(aq) + H₂O(l) + CO₂(g)↑',
+        principle: '탄산칼슘(석회석)이 강산인 염산과 반응하여 이산화탄소(CO₂) 기체를 격렬히 발생시킵니다.',
+        sellPrice: 45
+      },
+      {
+        id: 'acid_indicator',
+        name: '진홍빛 산성 지시약 포션',
+        icon: '🍷',
+        color: '#ff4d6d',
+        ingredients: ['flower', 'acetic'],
+        heat: false,
+        category: '산-염기 지시약 변색',
+        equation: 'Anthocyanin + H⁺(from CH₃COOH) → Red Flavylium Cation',
+        principle: '꽃잎 속 천연 색소인 안토시아닌은 수소 이온 농도(pH)가 낮은 산성 환경에서 분자 구조가 변하며 붉은색을 띱니다.',
+        sellPrice: 40
+      },
+      {
+        id: 'base_indicator',
+        name: '에메랄드 염기성 지시약 포션',
+        icon: '🧪',
+        color: '#2ec4b6',
+        ingredients: ['flower', 'ash', 'water'],
+        heat: false,
+        category: '탄산염 가수분해 & 지시약',
+        equation: 'CO₃²⁻ + H₂O ⇌ HCO₃⁻ + OH⁻ (염기성 → 청록색 변색)',
+        principle: '나무 재 속 탄산칼륨(K₂CO₃)이 물에 녹아 가수분해되면서 수산화 이온(OH⁻)을 생성해 염기성이 되고, 안토시아닌을 청록색으로 변화시킵니다.',
+        sellPrice: 55
+      },
+      {
+        id: 'cuoh2_complex',
+        name: '심해의 슈바이처 착이온수',
+        icon: '🌌',
+        color: '#3a0ca3',
+        ingredients: ['cuso4', 'naoh'],
+        heat: false,
+        category: '수산화물 침전 반응',
+        equation: 'Cu²⁺(aq) + 2OH⁻(aq) → Cu(OH)₂(s)↓ (푸른 앙금)',
+        principle: '황산구리 수용액의 Cu²⁺ 이온과 수산화나트륨의 OH⁻ 이온이 결합하여 푸른색 수산화구리(II) 침전물을 만듭니다.',
+        sellPrice: 65
+      },
+      {
+        id: 'cuo_black',
+        name: '흑요석 산화구리 가루',
+        icon: '🖤',
+        color: '#495057',
+        ingredients: ['copper', 'water'],
+        heat: true,
+        category: '가열 산화 반응',
+        equation: '2Cu(s) + O₂(g) —(Δ)→ 2CuO(s)',
+        principle: '구리를 가열하면 공기 중 산소와 결합하여 붉은 광택을 잃고 검은색 산화구리(II)(CuO)로 산화됩니다.',
+        sellPrice: 50
+      },
+      {
+        id: 'quicklime',
+        name: '연금술사의 생석회 정수',
+        icon: '⚪',
+        color: '#e9ecef',
+        ingredients: ['caco3'],
+        heat: true,
+        category: '열분해 반응',
+        equation: 'CaCO₃(s) —(Δ)→ CaO(s) + CO₂(g)↑',
+        principle: '석회석(탄산칼슘)을 강하게 가열하면 이산화탄소가 날아가고 산화칼슘(생석회, CaO)으로 열분해됩니다.',
+        sellPrice: 45
+      },
+      {
+        id: 'fes_mineral',
+        name: '황철광 흑금 결정',
+        icon: '🌑',
+        color: '#6c757d',
+        ingredients: ['iron', 'sulfur'],
+        heat: true,
+        category: '화합 (산화환원)',
+        equation: 'Fe(s) + S(s) —(Δ)→ FeS(s)',
+        principle: '철과 황 혼합물에 열을 가하면 철은 전자를 잃고 황은 전자를 얻어 자성을 잃은 검은색 황화철(II)(FeS) 화합물이 됩니다.',
+        sellPrice: 55
+      },
+      {
+        id: 'oxygen_elixir',
+        name: '순수 산소 거품 엘릭서',
+        icon: '🌬️',
+        color: '#caf0f8',
+        ingredients: ['h2o2', 'iron'],
+        heat: false,
+        category: '촉매 분해 반응',
+        equation: '2H₂O₂(aq) —(Fe³⁺ 촉매)→ 2H₂O(l) + O₂(g)↑',
+        principle: '과산화수소수는 불안정하여 철 이온(펜톤 반응 촉매) 존재 시 활성화 에너지가 낮아지며 물과 산소 기체로 빠르게 분해됩니다.',
+        sellPrice: 60
+      },
+      {
+        id: 'neutral_saline',
+        name: '완벽한 중화 평형수',
+        icon: '⚖️',
+        color: '#80ed99',
+        ingredients: ['hcl', 'naoh'],
+        heat: false,
+        category: '중화 반응 (알짜 이온 반응)',
+        equation: 'H⁺(aq) + OH⁻(aq) → H₂O(l) + 열에너지',
+        principle: '강산(HCl)의 수소 이온과 강염기(NaOH)의 수산화 이온이 1:1 몰비로 반응하여 물과 중화열을 생성하고 구경꾼 이온 Na⁺, Cl⁻가 남습니다.',
+        sellPrice: 55
+      }
+    ];
+
+    // 4. 게임 상태 (localStorage 연동)
+    let state = {
+      gold: 120,
+      inventory: {
+        water: 3,
+        iron: 2,
+        caco3: 2,
+        flower: 2,
+        acetic: 2,
+        ash: 1,
+        sulfur: 1,
+        cuso4: 1,
+        hcl: 1,
+        naoh: 1
+      },
+      potions: {}, // 판매 가능한 보유 물약 수량
+      tools: { pickaxe: false, sickle: false, axe: false },
+      discoveredRecipes: [], // 저장된 레시피 ID 목록 (전시관 & 도감)
+      slots: [null, null, null],
+      isHeated: false,
+      currentScene: 'house'
+    };
+
+    function loadGame() {
+      const saved = localStorage.getItem('alchemy_workshop_save_v2');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed, slots: [null, null, null] };
+        } catch (e) {
+          console.error('저장 데이터 로드 실패:', e);
+        }
+      }
+    }
+
+    function saveGame() {
+      localStorage.setItem('alchemy_workshop_save_v2', JSON.stringify({
+        gold: state.gold,
+        inventory: state.inventory,
+        potions: state.potions,
+        tools: state.tools,
+        discoveredRecipes: state.discoveredRecipes
+      }));
+    }
+
+    // 5. 실제 집, 정원, 마을, 전시관 고해상도 벡터(SVG) 배경 렌더링
+    function renderSceneBackground(scene) {
+      const bgLayer = document.getElementById('scene-bg-layer');
+
+      if (scene === 'house') {
+        // 마법사의 실제 집 안 인테리어 (목재 대들보, 아치형 창문, 책장, 벽난로, 연금술 선반)
+        bgLayer.innerHTML = `
+          <svg class="scene-bg-svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2c221e"/>
+                <stop offset="65%" stop-color="#3d2e27"/>
+                <stop offset="100%" stop-color="#1f1714"/>
+              </linearGradient>
+              <radialGradient id="windowGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#a8dadc" stop-opacity="0.45"/>
+                <stop offset="100%" stop-color="#1d3557" stop-opacity="0.1"/>
+              </radialGradient>
+              <radialGradient id="hearthGlow" cx="50%" cy="60%" r="50%">
+                <stop offset="0%" stop-color="#ff9f1c" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="#ff5400" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <!-- 벽면과 나무 바닥 -->
+            <rect width="1200" height="520" fill="url(#wallGrad)"/>
+            <rect y="520" width="1200" height="180" fill="#261912"/>
+            <line x1="0" y1="520" x2="1200" y2="520" stroke="#140d09" stroke-width="5"/>
+            <!-- 바닥 널빤지 선 -->
+            <g stroke="#1a100b" stroke-width="2" opacity="0.6">
+              <line x1="0" y1="560" x2="1200" y2="560"/>
+              <line x1="0" y1="610" x2="1200" y2="610"/>
+              <line x1="0" y1="665" x2="1200" y2="665"/>
+            </g>
+            <!-- 천장 목재 서까래 -->
+            <rect x="0" y="0" width="1200" height="28" fill="#1c120d"/>
+            <rect x="110" y="0" width="36" height="520" fill="#231711"/>
+            <rect x="1054" y="0" width="36" height="520" fill="#231711"/>
+
+            <!-- 좌측 대형 원목 책장 -->
+            <rect x="170" y="110" width="210" height="410" fill="#291b14" stroke="#170e0a" stroke-width="4"/>
+            <rect x="182" y="195" width="186" height="12" fill="#3b281e"/>
+            <rect x="182" y="295" width="186" height="12" fill="#3b281e"/>
+            <rect x="182" y="395" width="186" height="12" fill="#3b281e"/>
+            <!-- 책과 시약병 -->
+            <rect x="195" y="135" width="18" height="60" fill="#7f4f24"/>
+            <rect x="216" y="142" width="15" height="53" fill="#582f0e"/>
+            <rect x="234" y="130" width="22" height="65" fill="#33415c"/>
+            <circle cx="310" cy="175" r="18" fill="#4ea8de" opacity="0.75"/>
+            <circle cx="345" cy="178" r="15" fill="#9d4edd" opacity="0.75"/>
+            <rect x="200" y="235" width="20" height="60" fill="#6a040f"/>
+            <rect x="224" y="242" width="18" height="53" fill="#386641"/>
+            <rect x="246" y="238" width="20" height="57" fill="#bc6c25"/>
+
+            <!-- 중앙 아치형 격자 창문 (바깥 정원 풍경 비침) -->
+            <path d="M 480 340 L 480 170 A 120 120 0 0 1 720 170 L 720 340 Z" fill="#2b4c59" stroke="#1d140f" stroke-width="10"/>
+            <path d="M 490 335 L 490 175 A 110 110 0 0 1 710 175 L 710 335 Z" fill="url(#windowGlow)"/>
+            <!-- 창밖 나뭇잎 실루엣 -->
+            <circle cx="540" cy="160" r="45" fill="#2d6a4f" opacity="0.5"/>
+            <circle cx="650" cy="180" r="55" fill="#40916c" opacity="0.45"/>
+            <!-- 창살 -->
+            <line x1="600" y1="60" x2="600" y2="340" stroke="#1d140f" stroke-width="6"/>
+            <line x1="480" y1="210" x2="720" y2="210" stroke="#1d140f" stroke-width="6"/>
+
+            <!-- 우측 벽돌 벽난로 -->
+            <rect x="810" y="240" width="210" height="280" fill="#4a3531" stroke="#241917" stroke-width="4"/>
+            <rect x="795" y="225" width="240" height="22" rx="4" fill="#2b1d16"/>
+            <path d="M 855 520 L 855 370 A 60 60 0 0 1 975 370 L 975 520 Z" fill="#171110"/>
+            <circle cx="915" cy="445" r="95" fill="url(#hearthGlow)"/>
+            <path d="M 890 500 Q 915 415 940 500 Z" fill="#ff7b00" opacity="0.85"/>
+            <path d="M 902 500 Q 915 445 928 500 Z" fill="#ffdd00" opacity="0.9"/>
+          </svg>
+        `;
+      } else if (scene === 'garden') {
+        // 마법사의 집 밖 실제 정원 배경 (푸른 하늘, 햇살, 돌담집 외벽 일부, 돌우물, 온실 화단, 큰 나무)
+        bgLayer.innerHTML = `
+          <svg class="scene-bg-svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#4ea8de"/>
+                <stop offset="55%" stop-color="#90e0ef"/>
+                <stop offset="100%" stop-color="#caf0f8"/>
+              </linearGradient>
+              <linearGradient id="grassGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#52b788"/>
+                <stop offset="45%" stop-color="#2d6a4f"/>
+                <stop offset="100%" stop-color="#1b4332"/>
+              </linearGradient>
+            </defs>
+            <!-- 하늘과 구름 -->
+            <rect width="1200" height="420" fill="url(#skyGrad)"/>
+            <circle cx="1020" cy="110" r="55" fill="#fff3b0" opacity="0.85"/>
+            <g fill="#ffffff" opacity="0.7">
+              <circle cx="240" cy="110" r="32"/><circle cx="275" cy="105" r="40"/><circle cx="315" cy="112" r="30"/>
+              <circle cx="720" cy="90" r="28"/><circle cx="755" cy="86" r="36"/><circle cx="790" cy="92" r="26"/>
+            </g>
+            <!-- 원경 언덕 -->
+            <path d="M 0 380 Q 320 270 650 360 T 1200 330 L 1200 450 L 0 450 Z" fill="#74c69d"/>
+            <!-- 정원 잔디밭과 오솔길 -->
+            <rect y="390" width="1200" height="310" fill="url(#grassGrad)"/>
+            <path d="M 520 700 Q 560 530 430 410 L 490 410 Q 640 530 620 700 Z" fill="#d8cfc2" opacity="0.8"/>
+
+            <!-- 좌측 마법사 오두막 외벽 일부 -->
+            <rect x="40" y="210" width="230" height="220" fill="#e6ccb2" stroke="#7f5539" stroke-width="4"/>
+            <polygon points="20,210 155,115 290,210" fill="#6f1d1b"/>
+            <rect x="115" y="275" width="65" height="75" rx="6" fill="#4ea8de" stroke="#582f0e" stroke-width="5"/>
+
+            <!-- 정원 돌우물 -->
+            <rect x="370" y="345" width="110" height="65" rx="6" fill="#8d99ae" stroke="#4a4e69" stroke-width="3"/>
+            <rect x="380" y="275" width="10" height="70" fill="#582f0e"/>
+            <rect x="460" y="275" width="10" height="70" fill="#582f0e"/>
+            <polygon points="355,280 425,235 495,280" fill="#9c6644"/>
+
+            <!-- 우측 큰 고목과 꽃밭 -->
+            <rect x="930" y="240" width="44" height="190" fill="#582f0e"/>
+            <circle cx="950" cy="195" r="105" fill="#2d6a4f"/>
+            <circle cx="885" cy="225" r="75" fill="#40916c"/>
+            <circle cx="1015" cy="220" r="80" fill="#1b4332"/>
+            <!-- 다채로운 약초 꽃송이 -->
+            <g>
+              <circle cx="720" cy="455" r="9" fill="#9d4edd"/><circle cx="745" cy="465" r="8" fill="#ff4d6d"/>
+              <circle cx="770" cy="450" r="10" fill="#7209b7"/><circle cx="795" cy="468" r="8" fill="#f72585"/>
+              <circle cx="240" cy="470" r="9" fill="#ffbe0b"/><circle cx="270" cy="480" r="9" fill="#fb5607"/>
+            </g>
+          </svg>
+        `;
+      } else if (scene === 'village') {
+        // 마법사 마을 광장 배경
+        bgLayer.innerHTML = `
+          <svg class="scene-bg-svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">
+            <rect width="1200" height="700" fill="#1d2236"/>
+            <circle cx="960" cy="110" r="42" fill="#f4c95d" opacity="0.85"/>
+            <rect y="460" width="1200" height="240" fill="#2b2d42"/>
+            <!-- 상점 건물들 -->
+            <rect x="90" y="220" width="290" height="240" fill="#3d3447" stroke="#1f1a24" stroke-width="4"/>
+            <polygon points="70,220 235,120 400,220" fill="#5e3023"/>
+            <rect x="150" y="290" width="75" height="70" fill="#ffbe0b" opacity="0.75"/>
+            <rect x="260" y="290" width="75" height="70" fill="#ffbe0b" opacity="0.75"/>
+
+            <rect x="780" y="200" width="320" height="260" fill="#353b52" stroke="#1b1f2b" stroke-width="4"/>
+            <polygon points="760,200 940,105 1120,200" fill="#3a5a40"/>
+            <rect x="850" y="280" width="80" height="75" fill="#90e0ef" opacity="0.7"/>
+            <rect x="960" y="280" width="80" height="75" fill="#90e0ef" opacity="0.7"/>
+          </svg>
+        `;
+      } else if (scene === 'gallery') {
+        // 물약 전시관 (대리석 기둥과 황금 진열장 아치)
+        bgLayer.innerHTML = `
+          <svg class="scene-bg-svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="galleryWall" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1e162b"/>
+                <stop offset="100%" stop-color="#2e2142"/>
+              </linearGradient>
+            </defs>
+            <rect width="1200" height="700" fill="url(#galleryWall)"/>
+            <!-- 대리석 기둥 -->
+            <rect x="60" y="0" width="55" height="700" fill="#3d314d"/>
+            <rect x="1085" y="0" width="55" height="700" fill="#3d314d"/>
+            <rect x="0" y="0" width="1200" height="36" fill="#4f3e63"/>
+            <!-- 샹들리에 빛 -->
+            <circle cx="600" cy="80" r="180" fill="#f4c95d" opacity="0.12"/>
+          </svg>
+        `;
+      }
+    }
+
+    // 6. 화면 전환
+    function switchScene(sceneName) {
+      state.currentScene = sceneName;
+      ['house', 'garden', 'village', 'gallery'].forEach(s => {
+        document.getElementById(`scene-${s}`).style.display = (s === sceneName) ? 'flex' : 'none';
+        document.getElementById(`tab-${s}`).classList.toggle('active', s === sceneName);
+      });
+      renderSceneBackground(sceneName);
+      if (sceneName === 'village') renderShop();
+      if (sceneName === 'gallery') renderGallery();
+    }
+
+    // 7. 알림 토스트
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    // 8. 정원 자원 채집
+    function gather(itemKey, baseAmount, toolKey = null) {
+      const bonus = (toolKey && state.tools[toolKey]) ? 2 : 0;
+      const total = baseAmount + bonus;
+      state.inventory[itemKey] = (state.inventory[itemKey] || 0) + total;
+      saveGame();
+      renderUI();
+      showToast(`${ITEMS[itemKey].icon} ${ITEMS[itemKey].name} +${total}개 채집 완료!`);
+    }
+
+    // 9. 가마솥 슬롯 조작
+    function addToSlot(itemKey) {
+      if (state.currentScene !== 'house') {
+        switchScene('house');
+      }
+      if ((state.inventory[itemKey] || 0) <= 0) {
+        showToast('보유 수량이 부족합니다.');
+        return;
+      }
+      // 이미 슬롯에 넣은 수량 확인
+      const inSlotCount = state.slots.filter(s => s === itemKey).length;
+      if (state.inventory[itemKey] <= inSlotCount) {
+        showToast('가방에 있는 재료를 모두 가마솥에 올렸습니다.');
+        return;
+      }
+
+      const emptyIdx = state.slots.findIndex(s => s === null);
+      if (emptyIdx === -1) {
+        showToast('가마솥에는 최대 3가지 물질만 넣을 수 있습니다.');
+        return;
+      }
+      state.slots[emptyIdx] = itemKey;
+      renderSlots();
+    }
+
+    function removeSlot(idx) {
+      if (state.slots[idx]) {
+        state.slots[idx] = null;
+        renderSlots();
+      }
+    }
+
+    function clearSlots() {
+      state.slots = [null, null, null];
+      renderSlots();
+    }
+
+    function toggleHeat() {
+      state.isHeated = !state.isHeated;
+      const btn = document.getElementById('heat-toggle-btn');
+      const fire = document.getElementById('cauldron-fire');
+      if (state.isHeated) {
+        btn.classList.add('on');
+        btn.textContent = '🔥 가열 중 (Δ 열에너지 공급)';
+        fire.classList.add('active');
+      } else {
+        btn.classList.remove('on');
+        btn.textContent = '❄️ 상온 상태 (클릭해 가열)';
+        fire.classList.remove('active');
+      }
+    }
+
+    function renderSlots() {
+      for (let i = 0; i < 3; i++) {
+        const el = document.getElementById(`slot-${i}`);
+        const key = state.slots[i];
+        if (key && ITEMS[key]) {
+          el.classList.add('filled');
+          el.innerHTML = `
+            <span class="slot-icon">${ITEMS[key].icon}</span>
+            <span class="slot-name">${ITEMS[key].name}</span>
+            <span class="slot-formula">${ITEMS[key].formula}</span>
+          `;
+        } else {
+          el.classList.remove('filled');
+          el.innerHTML = `
+            <span class="slot-icon">➕</span>
+            <span class="slot-name">재료 ${i + 1}</span>
+          `;
+        }
+      }
+    }
+
+    // 10. 화학 반응 판정 엔진 & 레시피 자동 저장
+    function mixIngredients() {
+      const chosen = state.slots.filter(Boolean);
+      if (chosen.length === 0) {
+        showToast('가마솥에 먼저 물질을 넣어주세요!');
+        return;
+      }
+
+      // 같은 물질 중복 투입 방지 안내
+      const uniqueSet = new Set(chosen);
+      if (uniqueSet.size !== chosen.length) {
+        displayReactionResult(
+          false,
+          '동일 물질 중복 투입',
+          '반응 불가',
+          'A + A → 변화 없음',
+          '같은 종류의 순물질끼리는 화학 퍼텐셜 차이가 없어 새로운 화학 반응이 일어나지 않습니다.'
+        );
+        return;
+      }
+
+      // 인벤토리에서 재료 차감
+      chosen.forEach(k => {
+        state.inventory[k] = Math.max(0, (state.inventory[k] || 0) - 1);
+      });
+
+      const sortedChosen = [...chosen].sort();
+
+      // 레시피 매칭
+      const matched = RECIPES.find(r => {
+        const sortedReq = [...r.ingredients].sort();
+        const sameItems = sortedReq.length === sortedChosen.length &&
+                          sortedReq.every((val, idx) => val === sortedChosen[idx]);
+        return sameItems && r.heat === state.isHeated;
+      });
+
+      // 재료는 맞지만 온도 조건(가열 여부)만 다른 경우 힌트 제공
+      const wrongTempMatch = !matched && RECIPES.find(r => {
+        const sortedReq = [...r.ingredients].sort();
+        return sortedReq.length === sortedChosen.length &&
+               sortedReq.every((val, idx) => val === sortedChosen[idx]);
+      });
+
+      const liquid = document.getElementById('cauldron-liquid');
+
+      if (matched) {
+        liquid.style.background = matched.color;
+        liquid.style.boxShadow = `0 0 30px ${matched.color}`;
+
+        // 물약 수량 증가
+        state.potions[matched.id] = (state.potions[matched.id] || 0) + 1;
+
+        // 새 레시피라면 영구 저장 & 전시관 등록
+        let isNew = false;
+        if (!state.discoveredRecipes.includes(matched.id)) {
+          state.discoveredRecipes.push(matched.id);
+          isNew = true;
+        }
+
+        displayReactionResult(
+          true,
+          `${matched.icon} ${matched.name} 완성! ${isNew ? '✨ [새 레시피 저장 & 전시관 등록]' : ''}`,
+          matched.category,
+          matched.equation,
+          matched.principle
+        );
+
+        showToast(isNew
+          ? `📖 새 레시피 저장 완료! 전시관에 '${matched.name}'이(가) 진열되었습니다.`
+          : `⚗️ ${matched.name}을(를) 추가 제조했습니다!`
+        );
+      } else if (wrongTempMatch) {
+        liquid.style.background = '#6c757d';
+        liquid.style.boxShadow = '0 0 20px #6c757d';
+        const hint = wrongTempMatch.heat
+          ? '이 반응은 활성화 에너지를 넘기기 위해 [가열(Δ)]이 필요합니다!'
+          : '이 반응은 [상온] 조건에서 진행되어야 합니다. 불을 끄고 다시 시도해 보세요!';
+        displayReactionResult(
+          false,
+          '온도 조건 불일치 (반응 미완결)',
+          '활성화 에너지 및 반응 조건',
+          `${chosen.map(k => ITEMS[k].formula).join(' + ')} → 반응 조건 부적합`,
+          hint
+        );
+      } else {
+        liquid.style.background = '#495057';
+        liquid.style.boxShadow = '0 0 18px #495057';
+        displayReactionResult(
+          false,
+          '화학 반응이 일어나지 않음 (단순 혼합물)',
+          '반응성 없음',
+          `${chosen.map(k => ITEMS[k].formula).join(' + ')} → 반응 없음 (No Reaction)`,
+          '선택한 물질들 사이에는 전자 이동(산화환원), 양성자 전달(산-염기), 불용성 앙금 형성이 일어나지 않아 물리적으로만 섞였습니다.'
+        );
+      }
+
+      state.slots = [null, null, null];
+      saveGame();
+      renderUI();
+    }
+
+    function displayReactionResult(isSuccess, title, category, eq, desc) {
+      const box = document.getElementById('reaction-box');
+      box.classList.remove('success', 'fail');
+      box.classList.add(isSuccess ? 'success' : 'fail');
+      document.getElementById('res-title').textContent = title;
+      document.getElementById('res-type').textContent = category;
+      document.getElementById('res-eq').textContent = eq;
+      document.getElementById('res-desc').textContent = desc;
+    }
+
+    // 11. 마을 상점 & 판매소 렌더링
+    function renderShop() {
+      const buyList = document.getElementById('shop-buy-list');
+      let buyHTML = '';
+
+      // 도구 목록
+      Object.entries(TOOLS).forEach(([key, tool]) => {
+        const owned = state.tools[key];
+        buyHTML += `
+          <div class="shop-item">
+            <div class="shop-item-info">
+              <strong>⛏️ ${tool.name}</strong>
+              <span>${tool.desc}</span>
+            </div>
+            <button class="btn" style="background:${owned ? '#3a3247' : '#d99b26'}; color:${owned ? '#aaa' : '#141118'};"
+              ${owned ? 'disabled' : `onclick="buyTool('${key}')"`}>
+              ${owned ? '보유 중' : `${tool.price} G`}
+            </button>
+          </div>
+        `;
+      });
+
+      // 시약 목록
+      Object.entries(ITEMS).filter(([_, item]) => item.type === 'reagent').forEach(([key, item]) => {
+        buyHTML += `
+          <div class="shop-item">
+            <div class="shop-item-info">
+              <strong>${item.icon} ${item.name} (${item.formula})</strong>
+              <span>순수 실험용 시약 (보유: ${state.inventory[key] || 0}개)</span>
+            </div>
+            <button class="btn" style="background:#3dd68c; color:#0e171c;" onclick="buyReagent('${key}')">
+              ${item.price} G
+            </button>
+          </div>
+        `;
+      });
+
+      buyList.innerHTML = buyHTML;
+
+      // 물약 판매 목록
+      const sellList = document.getElementById('shop-sell-list');
+      const ownedPotions = RECIPES.filter(r => (state.potions[r.id] || 0) > 0);
+      if (ownedPotions.length === 0) {
+        sellList.innerHTML = `<p style="color:var(--text-muted); font-size:0.86rem; padding:16px 0;">판매할 수 있는 물약이 없습니다. 공방에서 화학 반응으로 물약을 제조해 보세요!</p>`;
+      } else {
+        sellList.innerHTML = ownedPotions.map(r => `
+          <div class="shop-item">
+            <div class="shop-item-info">
+              <strong>${r.icon} ${r.name} (보유: ${state.potions[r.id]}병)</strong>
+              <span>${r.category}</span>
+            </div>
+            <button class="btn" style="background:var(--accent-gold); color:#1a1410;" onclick="sellPotion('${r.id}')">
+              +${r.sellPrice} G 판매
+            </button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function buyTool(key) {
+      const tool = TOOLS[key];
+      if (state.gold < tool.price) {
+        showToast('골드가 부족합니다!');
+        return;
+      }
+      state.gold -= tool.price;
+      state.tools[key] = true;
+      saveGame();
+      renderUI();
+      renderShop();
+      showToast(`${tool.name}을(를) 구매했습니다!`);
+    }
+
+    function buyReagent(key) {
+      const item = ITEMS[key];
+      if (state.gold < item.price) {
+        showToast('골드가 부족합니다!');
+        return;
+      }
+      state.gold -= item.price;
+      state.inventory[key] = (state.inventory[key] || 0) + 1;
+      saveGame();
+      renderUI();
+      renderShop();
+      showToast(`${item.name} 1개를 구입했습니다.`);
+    }
+
+    function sellPotion(recipeId) {
+      if ((state.potions[recipeId] || 0) <= 0) return;
+      const recipe = RECIPES.find(r => r.id === recipeId);
+      state.potions[recipeId] -= 1;
+      state.gold += recipe.sellPrice;
+      saveGame();
+      renderUI();
+      renderShop();
+      showToast(`💰 ${recipe.name} 판매 완료! (+${recipe.sellPrice} G)`);
+    }
+
+    // 12. 물약 전시관 렌더링
+    function renderGallery() {
+      const grid = document.getElementById('gallery-grid');
+      grid.innerHTML = RECIPES.map(r => {
+        const unlocked = state.discoveredRecipes.includes(r.id);
+        if (!unlocked) {
+          return `
+            <div class="display-case locked">
+              <div class="potion-pedestal">
+                <span class="potion-bottle">❓</span>
+              </div>
+              <strong style="color:var(--text-muted);">미발견 물약 진열대</strong>
+              <span style="font-size:0.78rem; color:var(--accent-purple);">${r.category}</span>
+              <div class="recipe-badge">
+                공방 가마솥에서 해당 화학 원리를 만족하는 재료를 조합하면 이곳에 진열됩니다.
+              </div>
+            </div>
+          `;
+        }
+
+        const ingText = r.ingredients.map(k => `${ITEMS[k].name}(${ITEMS[k].formula})`).join(' + ');
+        const condText = r.heat ? '🔥 가열(Δ)' : '❄️ 상온';
+
+        return `
+          <div class="display-case">
+            <div class="potion-pedestal" style="box-shadow: inset 0 0 24px ${r.color}44;">
+              <span class="potion-bottle">${r.icon}</span>
+            </div>
+            <strong style="color:var(--accent-gold); font-size:0.96rem;">${r.name}</strong>
+            <span style="font-size:0.75rem; color:var(--accent-emerald);">${r.category}</span>
+            <div class="recipe-badge">
+              <div><strong>[저장된 레시피]</strong> ${ingText} (${condText})</div>
+              <div style="color:#8ce99a; margin-top:4px; font-family:serif;">${r.equation}</div>
+              <div style="margin-top:4px; color:#cfc4de;">${r.principle}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 13. 전체 UI 동기화
+    function renderUI() {
+      document.getElementById('gold-display').textContent = state.gold;
+      document.getElementById('recipe-count').textContent = state.discoveredRecipes.length;
+      document.getElementById('gallery-btn-count').textContent = state.discoveredRecipes.length;
+
+      // 보유 도구 표기
+      const ownedToolNames = Object.entries(state.tools)
+        .filter(([_, v]) => v)
+        .map(([k]) => TOOLS[k].name);
+      document.getElementById('owned-tools-text').textContent =
+        ownedToolNames.length > 0 ? ownedToolNames.join(', ') : '맨손 (기본 채집)';
+
+      // 인벤토리 렌더링
+      const invGrid = document.getElementById('inventory-grid');
+      const entries = Object.entries(state.inventory).filter(([_, count]) => count > 0);
+      if (entries.length === 0) {
+        invGrid.innerHTML = `<p style="grid-column:1/-1; font-size:0.8rem; color:var(--text-muted);">재료가 없습니다. 정원에서 채집하거나 마을에서 구매하세요.</p>`;
+      } else {
+        invGrid.innerHTML = entries.map(([key, count]) => {
+          const item = ITEMS[key];
+          return `
+            <button class="inv-item" onclick="addToSlot('${key}')">
+              <div class="inv-item-left">
+                <span>${item.icon}</span>
+                <div style="overflow:hidden;">
+                  <div class="inv-item-name">${item.name}</div>
+                  <div class="inv-item-sub">${item.formula}</div>
+                </div>
+              </div>
+              <span class="inv-count">${count}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // 사이드바 저장된 레시피 노트 렌더링
+      const recipeList = document.getElementById('saved-recipes-sidebar');
+      if (state.discoveredRecipes.length === 0) {
+        recipeList.innerHTML = `<p style="font-size:0.8rem; color:var(--text-muted);">아직 완성된 물약이 없습니다. 첫 화학 반응을 성공시켜 보세요!</p>`;
+      } else {
+        recipeList.innerHTML = state.discoveredRecipes.map(id => {
+          const r = RECIPES.find(item => item.id === id);
+          const ing = r.ingredients.map(k => ITEMS[k].formula).join(' + ');
+          return `
+            <div class="saved-recipe-card">
+              <strong>${r.icon} ${r.name}</strong>
+              <div>조합: ${ing} (${r.heat ? '🔥가열' : '❄️상온'})</div>
+              <div style="color:#90e0ef; font-size:0.74rem; margin-top:2px;">${r.equation}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      renderSlots();
+    }
+
+    // 초기화 실행
+    loadGame();
+    renderSceneBackground('house');
+    renderUI();
+  </script>
+</body>
+</html>
